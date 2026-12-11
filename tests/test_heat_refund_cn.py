@@ -89,9 +89,26 @@ class Calc(unittest.TestCase):
     def test_beijing_rooms_and_outdoor(self):
         t = [m("2026-12-01 19:00", 15.0), m("2026-12-04 19:00", 18.0)]
         od = {dt.date(2026, 12, 2): -10.0}
-        r = h.calc("beijing", 1200, t, season=S, area=100, room_area=50, outdoor=od)
-        # 1200/120=10 元/天 ×0.5 面积 → 5；低 3℃ → 60%；3 天减 1 天免责
+        r = h.calc("beijing", 1210, t, season=S, area=100, room_area=50, outdoor=od)
+        # 1210/121=10 元/天 ×0.5 面积 → 5；低 3℃ → 60%；3 天减 1 天免责
         self.assertAlmostEqual(r["total"], 6.0)
+
+    def test_beijing_minus8_exempt(self):
+        # 示范文本第七条 (3)④：室外日均低于 -7.6℃ 免责，-8℃ 那天不退
+        t = [m("2026-12-01 19:00", 15.0), m("2026-12-04 19:00", 18.0)]
+        od = {dt.date(2026, 12, 2): -8.0}
+        r = h.calc("beijing", 1210, t, season=S, area=100, room_area=50, outdoor=od)
+        self.assertAlmostEqual(r["total"], 6.0)
+        od = {dt.date(2026, 12, 2): -7.0}
+        r = h.calc("beijing", 1210, t, season=S, area=100, room_area=50, outdoor=od)
+        self.assertAlmostEqual(r["total"], 9.0)
+
+    def test_beijing_fixed_within_24h(self):
+        # 报修后 24 小时内调好，不计退费天数
+        t = [m("2026-12-01 19:00", 15.0), m("2026-12-02 08:00", 18.5)]
+        r = h.calc("beijing", 1210, t, season=S, area=100, room_area=50,
+                   report=h.parse_dt("2026-12-01 10:00"))
+        self.assertEqual(r["total"], 0.0)
 
     def test_xian_base(self):
         t = [m("2026-12-01 19:00", 17.0), m("2026-12-02 19:00", 18.0)]

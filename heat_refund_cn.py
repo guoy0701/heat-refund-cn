@@ -123,23 +123,24 @@ RULES = {
         "level": "原文",
     },
     "beijing": {
-        "name": "北京（居民供热采暖合同示范文本·按面积计费版）",
+        "name": "北京（居民供热采暖合同示范文本·按面积计费版 BF-2022-0501）",
         "std": 18.0,
         "tiers": [(-2, ">", 0.4), (-4, ">", 0.6)], "floor": 1.0, "mult": 1,
-        "basis": "fixed120", "start": "first_fail", "grace_h": 0,
+        "basis": "season_daily", "start": "report", "grace_h": 24,
         "no_window": None, "height": None, "cap": False,
         "outage": None,
         "measure_due_h": 6,
-        "rooms_area": True, "outdoor_exempt": -9.0,
+        "rooms_area": True, "outdoor_exempt": -7.6,
         "notes": [
-            "《北京市供热采暖管理办法》本身不写退费比例，比例在合同示范文本里：低于约定温度 2℃ 之内退 40%，2℃（含）～4℃ 退 60%，4℃（含）以上退 100%。",
-            "退费额 = 日热费单价 × 不达标的卧室、起居室计费面积 × 不达标天数 × 比例；日热费单价 = 采暖费总额 ÷（120 天 × 计费面积），法定供热期 11-15～03-15。",
-            "未改造的老房：室外日均 -7℃ 以上要求 18℃；-9℃（含）～-7℃ 要求 16℃（用 --std 16 算）；室外日均低于 -9℃ 的天数供热单位免责。",
-            "先报修，供热单位 6 小时内入户测温；用户自测不能作为退费依据，可找第三方检测出证明；实际常常抵下一季采暖费。",
+            "《北京市供热采暖管理办法》本身不写退费比例，比例在合同示范文本第七条：低于约定温度 2℃ 之内退 40%，2℃（含）～4℃ 退 60%，4℃（含）以上退 100%。",
+            "退费额 = 日热费单价 × 不达标的卧室、起居室计费面积 × 不达标天数 × 比例；日热费单价 = 采暖费总额 ÷（本采暖期法定供热天数 × 计费面积），法定供热期 11-15～次年 03-15（含两端 121 天）。",
+            "先报修，供热单位 6 小时内入户测温；自报修之时起 24 小时内调好的不计退费天数，24 小时内没调好的，自报修当日起算到达标日止。",
+            "室外日平均气温低于 -7.6℃ 的天数，供热单位免予承担违约责任（示范文本第七条 (3)④）。",
+            "双方可各自委托第三方检测机构测室温，数据不一致以用户委托的为准；温度不达标的检测费由供热单位承担，达标的由用户承担。",
         ],
-        "src": "北京市人民政府门户网站“集中供暖退费”办事指引、门头沟区政府答复",
-        "url": "https://www.beijing.gov.cn/fuwu/bmfw/bmdh/sh/sdqn/sdqnbsfw/qtfw/202111/t20211112_2535892.html",
-        "level": "官方解读",
+        "src": "北京市城管委、市市场监管局《北京市居民供热采暖合同（按面积计费版）》示范文本；首都之窗 2026-10-27“集中供暖退费”",
+        "url": "https://www.beijing.gov.cn/fuwu/bmfw/bmzt/2023gn/ywbl/gntf/202610/t20261027_4920441.html",
+        "level": "原文",
     },
     "neimenggu": {
         "name": "内蒙古（自治区城镇供热条例，2022-10-15 施行）",
@@ -403,7 +404,7 @@ def calc(rule_key, fee, tests, report=None, season=None, until=None, std=None,
         r = ratio_for(rule, temp, std)
         exempt = ""
         if outdoor and rule.get("outdoor_exempt") is not None and d in outdoor and outdoor[d] < rule["outdoor_exempt"]:
-            r, exempt = 0.0, "室外日均 %.1f℃ 低于 %.0f℃，免责" % (outdoor[d], rule["outdoor_exempt"])
+            r, exempt = 0.0, "室外日均 %.1f℃ 低于 %.1f℃，免责" % (outdoor[d], rule["outdoor_exempt"])
         amt = daily * r * rule["mult"]
         total += amt
         res["days"].append({"date": d, "temp": temp, "ratio": r * rule["mult"], "amount": amt, "note": exempt})
@@ -680,7 +681,7 @@ def main(argv=None):
     a = sp.add_parser("calc", help="按一个地方的规则算应退多少")
     common(a)
     a.add_argument("--std", type=float, help="合同约定温度（高于法定时用）")
-    a.add_argument("--outdoor", help="室外日均温 CSV（日期,室外日均温），北京低于 -9℃ 的天免责")
+    a.add_argument("--outdoor", help="室外日均温 CSV（日期,室外日均温），北京低于 -7.6℃ 的天免责")
     a.add_argument("--out", help="逐日明细写到 CSV")
     a.set_defaults(fn=cmd_calc)
 
